@@ -209,6 +209,32 @@ final class AppState {
         }
     }
 
+    /// Carries out a command another app sent as an `aswas://` URL. Restores use the
+    /// default restore mode, like the menu bar; Replace still needs confirmation.
+    func handle(_ command: AswasURLCommand) async {
+        if command == .open {
+            AppDelegate.requestMainWindow()
+            return
+        }
+        // A launch by URL has not read the library yet.
+        await refreshAfterOperation()
+        guard let workspace = command.target(in: workspaces) else {
+            notice = UserFacingNotice(
+                title: L10n.text("notice.url_workspace_missing_title"),
+                message: L10n.text("notice.url_workspace_missing_message")
+            )
+            AppDelegate.requestMainWindow()
+            return
+        }
+        let mode = UserDefaults.standard.string(forKey: "defaultRestoreMode")
+            .flatMap(RestoreMode.init(rawValue:)) ?? .open
+        if mode == .replace {
+            // The Replace preview lives in the main window.
+            AppDelegate.requestMainWindow()
+        }
+        await requestRestore(workspace, mode: mode)
+    }
+
     func requestRestore(_ workspace: WorkspaceSnapshot, mode: RestoreMode) async {
         guard await prepareTabRestoreIfNeeded(for: workspace) else { return }
 

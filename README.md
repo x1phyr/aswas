@@ -82,6 +82,23 @@ Saving and restoring Finder state touches real windows, so the destructive bound
 - **Operations are serialized.** Repeated restore clicks cannot start competing restore jobs.
 - **Your data stays local.** aswas has no account, analytics, sync service, or network requirement.
 
+## Automation with URLs
+
+Other apps can drive aswas through `aswas://` links: Shortcuts (*Open URLs*), launchers such as Raycast or Alfred, or a script with `open`.
+
+| Link | Does |
+| --- | --- |
+| `aswas://open` | Shows the aswas window |
+| `aswas://restore-last` | Restores the most recently updated workspace |
+| `aswas://restore?name=Client%20Review` | Restores the one workspace with that name (case-insensitive) |
+| `aswas://restore?id=<UUID>` | Restores the workspace with that ID (its file name under `workspaces/`) |
+
+```sh
+open "aswas://restore?name=Client%20Review"
+```
+
+Restores use the default restore mode from Settings, so **Replace** still shows its preview and waits for confirmation. When no single workspace matches, aswas shows a notice and restores nothing. A link that starts aswas opens no window, so the window cannot interrupt the restore.
+
 ## Language and appearance
 
 Open **Settings → General → Language** and choose:

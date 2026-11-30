@@ -190,3 +190,6 @@
 "warning.path_skipped" = "A saved folder is unavailable and was skipped.";
 "warning.display_fallback" = "The original display is unavailable; a window was moved to the current main display.";
 "warning.display_missing" = "Display information is unavailable; Finder will choose a window position.";
+
+"notice.url_workspace_missing_title" = "Workspace Not Found";
+"notice.url_workspace_missing_message" = "No single workspace matches the aswas link. Check the name or ID in the link; when several workspaces share a name, use the ID.";

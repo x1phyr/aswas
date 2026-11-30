@@ -82,6 +82,23 @@ open build/Release/aswas.app
 - **恢复任务串行执行。** 连续点击不会启动互相竞争的恢复任务。
 - **数据只留在本机。** 没有账号、统计分析、同步服务，也不依赖网络。
 
+## 通过 URL 自动化
+
+其他应用可以通过 `aswas://` 链接控制 aswas：快捷指令（“打开 URL”）、Raycast 或 Alfred 等启动器，或使用 `open` 的脚本。
+
+| 链接 | 作用 |
+| --- | --- |
+| `aswas://open` | 显示 aswas 窗口 |
+| `aswas://restore-last` | 恢复最近更新的工作区 |
+| `aswas://restore?name=Client%20Review` | 恢复名称唯一匹配的工作区（不区分大小写） |
+| `aswas://restore?id=<UUID>` | 恢复该 ID 的工作区（即 `workspaces/` 下的文件名） |
+
+```sh
+open "aswas://restore?name=Client%20Review"
+```
+
+恢复使用“设置”中的默认恢复模式，因此“替换”仍会先显示预览并等待确认。若没有唯一匹配的工作区，aswas 会显示提示且不恢复任何内容。由链接启动的 aswas 不会打开窗口，以免窗口打断恢复。
+
 ## 语言与外观
 
 打开“**设置 → 通用 → 语言**”，可选择：

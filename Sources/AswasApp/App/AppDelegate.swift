@@ -4,11 +4,39 @@ import AswasCore
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private static var initialMainWindowRequested = false
+    private static var pendingMainWindowRequest = false
+
+    /// Owned here rather than by the SwiftUI scene, so URL commands reach the same
+    /// state the menu and the window show.
+    lazy var appState = AppState()
+
+    /// True once launching has finished; until then it is unknown how aswas started.
+    private(set) static var hasFinishedLaunching = false
+    /// False when macOS started aswas to hand it a URL. Such a launch shows no window,
+    /// so a restore it asks for is not interrupted by the window taking focus.
+    private(set) static var launchedByUser = true
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // Takes URL events before SwiftUI does, which would otherwise try to open a
+        // window for each one.
+        NSAppleEventManager.shared().setEventHandler(
+            self,
+            andSelector: #selector(handleGetURLEvent(_:withReplyEvent:)),
+            forEventClass: AEEventClass(kInternetEventClass),
+            andEventID: AEEventID(kAEGetURL)
+        )
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Self.prepareToShowMainWindow()
+        Self.launchedByUser = notification.userInfo?[NSApplication.launchIsDefaultUserInfoKey] as? Bool ?? true
+        Self.hasFinishedLaunching = true
+        if Self.launchedByUser {
+            Self.prepareToShowMainWindow()
+        } else {
+            NSApp.setActivationPolicy(.accessory)
+        }
         observeMainWindowLifecycle()
-        AswasLog.app.info("aswas launched")
+        AswasLog.app.info("aswas launched (by user: \(Self.launchedByUser, privacy: .public))")
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -19,8 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ sender: NSApplication,
         hasVisibleWindows flag: Bool
     ) -> Bool {
-        Self.prepareToShowMainWindow()
-        NotificationCenter.default.post(name: .aswasShowMainWindow, object: nil)
+        Self.requestMainWindow()
         return true
     }
 
@@ -28,9 +55,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.removeObserver(self)
     }
 
+    @objc private func handleGetURLEvent(
+        _ event: NSAppleEventDescriptor,
+        withReplyEvent replyEvent: NSAppleEventDescriptor
+    ) {
+        guard let string = event.paramDescriptor(forKeyword: AEKeyword(keyDirectObject))?.stringValue,
+              let url = URL(string: string),
+              let command = AswasURLCommand(url: url)
+        else {
+            AswasLog.app.error("Ignored a URL that is not an aswas command")
+            return
+        }
+        AswasLog.app.info("URL command: \(command.logName, privacy: .public)")
+        let appState = self.appState
+        Task { await appState.handle(command) }
+    }
+
     static func prepareToShowMainWindow() {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Shows the main window, also when the request comes before the menu bar label
+    /// that opens windows exists, as it can for a URL that launched aswas.
+    static func requestMainWindow() {
+        pendingMainWindowRequest = true
+        prepareToShowMainWindow()
+        NotificationCenter.default.post(name: .aswasShowMainWindow, object: nil)
+    }
+
+    static func consumeMainWindowRequest() -> Bool {
+        defer { pendingMainWindowRequest = false }
+        return pendingMainWindowRequest
     }
 
     static func consumeInitialMainWindowRequest() -> Bool {

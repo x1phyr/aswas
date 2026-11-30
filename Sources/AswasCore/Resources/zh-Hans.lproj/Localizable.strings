@@ -190,3 +190,6 @@
 "warning.path_skipped" = "某个保存的文件夹不可用，已跳过。";
 "warning.display_fallback" = "原显示器不可用；某个窗口已移动到当前主显示器。";
 "warning.display_missing" = "显示器信息不可用；窗口位置将由 Finder 决定。";
+
+"notice.url_workspace_missing_title" = "找不到工作区";
+"notice.url_workspace_missing_message" = "没有唯一匹配该 aswas 链接的工作区。请检查链接中的名称或 ID；多个工作区同名时请使用 ID。";
