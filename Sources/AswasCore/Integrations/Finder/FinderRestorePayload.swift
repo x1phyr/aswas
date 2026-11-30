@@ -21,3 +21,11 @@ struct FinderSetTargetPayload: Decodable, Sendable {
     var errorNumber: Int?
     var message: String?
 }
+
+struct FinderFrontWindowPayload: Decodable, Sendable {
+    var found: Bool
+    var id: Int?
+    var bounds: [Double]?
+    var errorNumber: Int?
+    var message: String?
+}

@@ -10,11 +10,48 @@ on run
     end try
 end run
 
-on setFrontWindowTarget(targetPath)
+on frontWindowIdentity()
     try
         tell application "Finder"
-            if (count windows) is 0 then error "Finder has no readable front window." number -1728
-            set target of front window to (POSIX file targetPath as alias)
+            if (count windows) is 0 then return "{\"found\":false}"
+            set windowReference to front window
+            set windowID to id of windowReference
+            set windowBounds to bounds of windowReference
+        end tell
+        return "{" & ¬
+            "\"found\":true," & ¬
+            "\"id\":" & windowID & "," & ¬
+            "\"bounds\":[" & my boundsJSON(windowBounds) & "]" & ¬
+            "}"
+    on error errorMessage number errorNumber
+        return "{" & ¬
+            "\"found\":false," & ¬
+            "\"errorNumber\":" & errorNumber & "," & ¬
+            "\"message\":\"" & my jsonEscape(errorMessage) & "\"" & ¬
+            "}"
+    end try
+end frontWindowIdentity
+
+on windowIDList()
+    tell application "Finder"
+        set idList to id of every window
+    end tell
+    set previousDelimiters to AppleScript's text item delimiters
+    set AppleScript's text item delimiters to ","
+    set joinedIDs to idList as text
+    set AppleScript's text item delimiters to previousDelimiters
+    return "[" & joinedIDs & "]"
+end windowIDList
+
+on bringWindowToFront(windowIDText)
+    set requestedID to windowIDText as integer
+    try
+        tell application "Finder"
+            if not (exists window id requestedID) then return "{\"success\":false}"
+            -- Finder activating itself on request also works when aswas was opened
+            -- from the menu bar and macOS declines a direct app activation.
+            activate
+            set index of window id requestedID to 1
         end tell
         return "{\"success\":true}"
     on error errorMessage number errorNumber
@@ -24,7 +61,24 @@ on setFrontWindowTarget(targetPath)
             "\"message\":\"" & my jsonEscape(errorMessage) & "\"" & ¬
             "}"
     end try
-end setFrontWindowTarget
+end bringWindowToFront
+
+on setWindowTarget(windowIDText, targetPath)
+    set requestedID to windowIDText as integer
+    try
+        tell application "Finder"
+            if not (exists window id requestedID) then error "The Finder tab no longer exists." number -1728
+            set target of window id requestedID to (POSIX file targetPath as alias)
+        end tell
+        return "{\"success\":true}"
+    on error errorMessage number errorNumber
+        return "{" & ¬
+            "\"success\":false," & ¬
+            "\"errorNumber\":" & errorNumber & "," & ¬
+            "\"message\":\"" & my jsonEscape(errorMessage) & "\"" & ¬
+            "}"
+    end try
+end setWindowTarget
 
 on windowJSON(windowReference)
     tell application "Finder"

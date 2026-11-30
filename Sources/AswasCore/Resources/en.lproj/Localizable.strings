@@ -184,6 +184,7 @@
 "warning.view_restore" = "A Finder window opened, but its saved view mode could not be restored.";
 "warning.extra_tabs" = "%d additional Finder tabs could not be restored with the public API.";
 "warning.tab_create" = "A Finder tab could not be restored: %@";
+"warning.tab_restore_stopped" = "aswas stopped adding Finder tabs because Finder was not in front or did not confirm a new tab. No existing tab was changed and no keystrokes went to other apps.";
 "warning.tab_selection" = "The Finder tabs were restored, but the previously selected tab could not be selected.";
 "warning.restore_permission" = "Finder Automation permission is required to restore this workspace.";
 "warning.close_failed" = "A saved Finder window could not be closed.";

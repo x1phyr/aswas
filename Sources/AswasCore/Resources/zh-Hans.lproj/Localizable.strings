@@ -184,6 +184,7 @@
 "warning.view_restore" = "某个 Finder 窗口已打开，但无法恢复保存的显示模式。";
 "warning.extra_tabs" = "公开 API 无法恢复另外 %d 个 Finder 标签页。";
 "warning.tab_create" = "无法恢复某个 Finder 标签页：%@";
+"warning.tab_restore_stopped" = "由于 Finder 不在前台或未确认新标签页，aswas 已停止添加标签页。现有标签页未被更改，也没有向其他应用发送按键。";
 "warning.tab_selection" = "Finder 标签页已恢复，但无法切换到之前选中的标签页。";
 "warning.restore_permission" = "恢复工作区需要 Finder 自动化权限。";
 "warning.close_failed" = "无法关闭某个已保存的 Finder 窗口。";

@@ -158,24 +158,24 @@ public actor FinderAppleScriptIntegration: FinderWorkspaceIntegration {
                     )
                 }
                 if window.tabs.count > 1, AXIsProcessTrusted() {
-                    let additionalPaths = window.tabs.dropFirst().map(\.path)
-                    let tabOutcome = await tabController.restoreAdditionalTabs(
-                        paths: additionalPaths,
+                    let restorer = FinderTabRestorer(
+                        scripting: FinderAppleScriptTabScripting(scriptRunner: scriptRunner),
+                        ui: tabController
+                    )
+                    let tabOutcome = await restorer.restoreAdditionalTabs(
+                        paths: window.tabs.dropFirst().map(\.path),
                         selectedTabIndex: window.selectedTabIndex,
-                        expectedWindowFrame: window.frame,
-                        setFrontWindowTarget: { [scriptRunner] path in
-                            let output = try await scriptRunner.runBundledScript(
-                                named: "finder-front-window",
-                                handler: "setFrontWindowTarget",
-                                arguments: [path]
-                            )
-                            guard let data = output.data(using: .utf8) else {
-                                throw FinderIntegrationError.malformedResponse
-                            }
-                            return try JSONDecoder().decode(FinderSetTargetPayload.self, from: data).success
-                        }
+                        createdWindowID: windowID
                     )
                     result.restoredTabCount += tabOutcome.restoredAdditionalTabs
+                    if tabOutcome.stop != nil {
+                        result.errors.append(
+                            WorkspaceOperationError(
+                                code: .tabCreationFailed,
+                                message: AswasLocalization.string("warning.tab_restore_stopped")
+                            )
+                        )
+                    }
                     for path in tabOutcome.failedPaths {
                         result.errors.append(
                             WorkspaceOperationError(
@@ -263,5 +263,65 @@ public actor FinderAppleScriptIntegration: FinderWorkspaceIntegration {
         }
         AswasLog.finder.info("Closed \(result.closedWindowCount) precisely tracked Finder windows")
         return result
+    }
+}
+
+/// ID-based Finder scripting for `FinderTabRestorer`. Every handler addresses one
+/// Finder window entry by its ID; none of them acts on "whatever is in front".
+struct FinderAppleScriptTabScripting: FinderTabScripting {
+    let scriptRunner: AppleScriptRunner
+
+    func frontWindow() async throws -> FinderFrontWindowIdentity? {
+        let payload: FinderFrontWindowPayload = try await run("frontWindowIdentity")
+        guard payload.found, let id = payload.id, let bounds = payload.bounds, bounds.count == 4 else {
+            return nil
+        }
+        return FinderFrontWindowIdentity(windowID: id, bounds: bounds)
+    }
+
+    func windowIDs() async throws -> Set<Int> {
+        let ids: [Int] = try await run("windowIDList")
+        return Set(ids)
+    }
+
+    func bringToFront(windowID: Int) async throws -> Bool {
+        let payload: FinderSetTargetPayload = try await run(
+            "bringWindowToFront",
+            arguments: [String(windowID)]
+        )
+        return payload.success
+    }
+
+    func setTarget(windowID: Int, path: String) async throws -> Bool {
+        let payload: FinderSetTargetPayload = try await run(
+            "setWindowTarget",
+            arguments: [String(windowID), path]
+        )
+        return payload.success
+    }
+
+    func closeWindow(windowID: Int) async throws -> Bool {
+        let payload: FinderCloseWindowPayload = try await run(
+            "closeWindowByID",
+            arguments: [String(windowID)],
+            script: "finder-close"
+        )
+        return payload.success
+    }
+
+    private func run<Payload: Decodable>(
+        _ handler: String,
+        arguments: [String] = [],
+        script: String = "finder-front-window"
+    ) async throws -> Payload {
+        let output = try await scriptRunner.runBundledScript(
+            named: script,
+            handler: handler,
+            arguments: arguments
+        )
+        guard let data = output.data(using: .utf8) else {
+            throw FinderIntegrationError.malformedResponse
+        }
+        return try JSONDecoder().decode(Payload.self, from: data)
     }
 }

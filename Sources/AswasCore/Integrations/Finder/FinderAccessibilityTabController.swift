@@ -136,23 +136,20 @@ enum FinderCapturedTabMatcher {
     }
 }
 
-struct FinderTabRestoreOutcome: Equatable, Sendable {
-    var restoredAdditionalTabs: Int
-    var failedPaths: [String]
-    var selectedTabRestored: Bool
-}
-
 /// Adds Finder tab fidelity through the public macOS Accessibility API.
 ///
 /// Finder exposes each tab as an AppleScript window. The controller reads the tab strip
 /// without changing it, then uses its titles, order, and selected value to regroup those
 /// AppleScript entries into physical Finder windows.
+/// During restore it only ever addresses Finder itself: new tabs come from Finder's own
+/// "New Tab" menu item, and no keystroke is posted to the system-wide event stream.
 /// All callers are serialized by `FinderAppleScriptIntegration`.
-final class FinderAccessibilityTabController: @unchecked Sendable {
-    typealias FrontWindowTargetSetter = @Sendable (String) async throws -> Bool
-
+final class FinderAccessibilityTabController: FinderTabUIDriving, @unchecked Sendable {
     private let finderBundleIdentifier = "com.apple.finder"
-    private let tabChangeDelayNanoseconds: UInt64 = 300_000_000
+    // Searching Finder's menus costs hundreds of Accessibility round trips, so the
+    // "New Tab" item is found once and re-validated before each use.
+    private let menuItemLock = NSLock()
+    private var cachedNewTabItem: (pid: pid_t, element: AXUIElement)?
 
     func captureTabs(
         for windows: [FinderCapturedWindowPayload]
@@ -162,65 +159,39 @@ final class FinderAccessibilityTabController: @unchecked Sendable {
         return FinderCapturedTabMatcher.match(windows: windows, descriptors: descriptors)
     }
 
-    func restoreAdditionalTabs(
-        paths: [String],
-        selectedTabIndex: Int,
-        expectedWindowFrame: CodableRect?,
-        setFrontWindowTarget: @escaping FrontWindowTargetSetter
-    ) async -> FinderTabRestoreOutcome {
-        guard AXIsProcessTrusted(), let context = finderContext() else {
-            return FinderTabRestoreOutcome(
-                restoredAdditionalTabs: 0,
-                failedPaths: paths,
-                selectedTabRestored: selectedTabIndex == 0
-            )
-        }
+    // MARK: FinderTabUIDriving
 
-        // AppleScript can create the window while aswas is still the active app.
-        // Explicitly focus the just-created Finder window before sending Command-T;
-        // otherwise the shortcut may be delivered to aswas and no tab is created.
-        if let targetWindow = restoreTargetWindow(
-            expectedFrame: expectedWindowFrame,
-            in: context.windows
-        ) {
-            focus(window: targetWindow)
+    func isFinderFrontmost() async -> Bool {
+        let identifier = finderBundleIdentifier
+        return await MainActor.run {
+            NSWorkspace.shared.frontmostApplication?.bundleIdentifier == identifier
         }
-        context.application.activate(options: [])
-        await waitForFinderTabChange()
+    }
 
-        var restoredCount = 0
-        var failedPaths: [String] = []
-
-        for path in paths {
-            guard postCommandKey(virtualKey: 17) else {
-                failedPaths.append(path)
-                continue
-            }
-            await waitForFinderTabChange()
-            do {
-                if try await setFrontWindowTarget(path) {
-                    restoredCount += 1
-                } else {
-                    failedPaths.append(path)
-                    _ = postCommandKey(virtualKey: 13) // Command-W closes only the failed new tab.
-                    await waitForFinderTabChange()
-                }
-            } catch {
-                failedPaths.append(path)
-                _ = postCommandKey(virtualKey: 13)
-                await waitForFinderTabChange()
-            }
+    func activateFinder() async {
+        guard let application = NSRunningApplication.runningApplications(
+            withBundleIdentifier: finderBundleIdentifier
+        ).first else {
+            return
         }
+        application.activate(options: [])
+    }
 
-        let selectedRestored = selectTab(at: selectedTabIndex, in: context.element)
-        if selectedRestored {
-            await waitForFinderTabChange()
+    func requestNewFinderTab() async -> Bool {
+        guard AXIsProcessTrusted(), let context = finderContext() else { return false }
+        if let menuItem = newTabMenuItem(for: context),
+           AXUIElementPerformAction(menuItem, kAXPressAction as CFString) == .success {
+            return true
         }
-        return FinderTabRestoreOutcome(
-            restoredAdditionalTabs: restoredCount,
-            failedPaths: failedPaths,
-            selectedTabRestored: selectedRestored
-        )
+        // Fallback for a Finder whose menu could not be read: deliver Command-T to
+        // Finder's process only, and only while Finder is the active application.
+        guard await isFinderFrontmost() else { return false }
+        return postCommandKey(virtualKey: 17, toProcess: context.application.processIdentifier)
+    }
+
+    func selectTab(at index: Int) async -> Bool {
+        guard AXIsProcessTrusted(), let context = finderContext() else { return index == 0 }
+        return selectTab(at: index, in: context.element)
     }
 
     private func finderContext() -> FinderContext? {
@@ -278,21 +249,6 @@ final class FinderAccessibilityTabController: @unchecked Sendable {
         )
     }
 
-    private func windowDistance(
-        _ window: AXUIElement,
-        expectedPosition: CGPoint,
-        expectedSize: CGSize
-    ) -> CGFloat {
-        guard let position = pointAttribute(window, kAXPositionAttribute as String),
-              let size = sizeAttribute(window, kAXSizeAttribute as String) else {
-            return .greatestFiniteMagnitude
-        }
-        return abs(position.x - expectedPosition.x)
-            + abs(position.y - expectedPosition.y)
-            + abs(size.width - expectedSize.width)
-            + abs(size.height - expectedSize.height)
-    }
-
     private func selectTab(at index: Int, in applicationElement: AXUIElement) -> Bool {
         guard let focusedWindow: AXUIElement = attribute(
             applicationElement,
@@ -306,40 +262,6 @@ final class FinderAccessibilityTabController: @unchecked Sendable {
         let buttons = tabs(in: tabGroup)
         guard buttons.indices.contains(index) else { return false }
         return select(tab: buttons[index])
-    }
-
-    private func restoreTargetWindow(
-        expectedFrame: CodableRect?,
-        in windows: [AXUIElement]
-    ) -> AXUIElement? {
-        guard let expectedFrame else { return windows.first }
-        let expectedPosition = CGPoint(x: expectedFrame.x, y: expectedFrame.y)
-        let expectedSize = CGSize(width: expectedFrame.width, height: expectedFrame.height)
-        return windows.min { lhs, rhs in
-            windowDistance(
-                lhs,
-                expectedPosition: expectedPosition,
-                expectedSize: expectedSize
-            ) < windowDistance(
-                rhs,
-                expectedPosition: expectedPosition,
-                expectedSize: expectedSize
-            )
-        }
-    }
-
-    private func focus(window: AXUIElement) {
-        _ = AXUIElementSetAttributeValue(
-            window,
-            kAXMainAttribute as CFString,
-            kCFBooleanTrue
-        )
-        _ = AXUIElementSetAttributeValue(
-            window,
-            kAXFocusedAttribute as CFString,
-            kCFBooleanTrue
-        )
-        _ = AXUIElementPerformAction(window, kAXRaiseAction as CFString)
     }
 
     private func select(tab: AXUIElement) -> Bool {
@@ -437,7 +359,55 @@ final class FinderAccessibilityTabController: @unchecked Sendable {
         return size
     }
 
-    private func postCommandKey(virtualKey: CGKeyCode) -> Bool {
+    private func newTabMenuItem(for context: FinderContext) -> AXUIElement? {
+        let pid = context.application.processIdentifier
+        menuItemLock.lock()
+        let cached = cachedNewTabItem
+        menuItemLock.unlock()
+        if let cached, cached.pid == pid, isNewTabItem(cached.element) {
+            return cached.element
+        }
+        guard let item = searchNewTabMenuItem(in: context.element) else { return nil }
+        menuItemLock.lock()
+        cachedNewTabItem = (pid, item)
+        menuItemLock.unlock()
+        return item
+    }
+
+    /// Finds Finder's own "New Tab" item by its key equivalent (Command-T without other
+    /// modifiers), which is the same in every system language.
+    private func searchNewTabMenuItem(in application: AXUIElement) -> AXUIElement? {
+        guard let menuBar: AXUIElement = attribute(application, kAXMenuBarAttribute as String) else {
+            return nil
+        }
+        var matches: [AXUIElement] = []
+        for menuBarItem in children(of: menuBar) {
+            for menu in children(of: menuBarItem) {
+                for item in children(of: menu) where isNewTabItem(item) {
+                    matches.append(item)
+                }
+            }
+        }
+        return matches.count == 1 ? matches[0] : nil
+    }
+
+    private func isNewTabItem(_ item: AXUIElement) -> Bool {
+        guard let character: String = attribute(item, kAXMenuItemCmdCharAttribute as String),
+              character.uppercased() == "T",
+              let modifiers: NSNumber = attribute(item, kAXMenuItemCmdModifiersAttribute as String),
+              modifiers.intValue == 0 // kAXMenuItemModifierNone: Command only
+        else {
+            return false
+        }
+        let enabled: NSNumber? = attribute(item, kAXEnabledAttribute as String)
+        return enabled?.boolValue ?? true
+    }
+
+    private func children(of element: AXUIElement) -> [AXUIElement] {
+        attribute(element, kAXChildrenAttribute as String) ?? []
+    }
+
+    private func postCommandKey(virtualKey: CGKeyCode, toProcess pid: pid_t) -> Bool {
         guard let source = CGEventSource(stateID: .hidSystemState),
               let keyDown = CGEvent(keyboardEventSource: source, virtualKey: virtualKey, keyDown: true),
               let keyUp = CGEvent(keyboardEventSource: source, virtualKey: virtualKey, keyDown: false) else {
@@ -445,13 +415,9 @@ final class FinderAccessibilityTabController: @unchecked Sendable {
         }
         keyDown.flags = .maskCommand
         keyUp.flags = .maskCommand
-        keyDown.post(tap: .cghidEventTap)
-        keyUp.post(tap: .cghidEventTap)
+        keyDown.postToPid(pid)
+        keyUp.postToPid(pid)
         return true
-    }
-
-    private func waitForFinderTabChange() async {
-        try? await Task.sleep(nanoseconds: tabChangeDelayNanoseconds)
     }
 }
 
