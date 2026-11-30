@@ -4,6 +4,8 @@ public protocol FinderWorkspaceIntegration: Sendable {
     func checkCapabilities() async -> FinderCapabilities
     func requestAutomationPermission() async -> AutomationPermissionStatus
     func captureCurrentState() async throws -> FinderCaptureResult
+    /// Captures only the frontmost Finder window and its tabs.
+    func captureFrontWindow() async throws -> FinderCaptureResult
     func restore(
         _ state: FinderWorkspaceState,
         mode: RestoreMode
@@ -11,6 +13,12 @@ public protocol FinderWorkspaceIntegration: Sendable {
     func closeManagedWindows(
         _ windows: [FinderWindowReference]
     ) async throws -> FinderCloseResult
+}
+
+public extension FinderWorkspaceIntegration {
+    func captureFrontWindow() async throws -> FinderCaptureResult {
+        try await captureCurrentState().limitedToFrontWindow()
+    }
 }
 
 public enum FinderIntegrationError: LocalizedError, Equatable, Sendable {
@@ -22,6 +30,7 @@ public enum FinderIntegrationError: LocalizedError, Equatable, Sendable {
     case malformedResponse
     case noReadableWindows
     case operationInProgress
+    case frontWindowUnavailable
 
     public var errorDescription: String? {
         switch self {
@@ -41,6 +50,8 @@ public enum FinderIntegrationError: LocalizedError, Equatable, Sendable {
             return AswasLocalization.string("error.empty_workspace")
         case .operationInProgress:
             return AswasLocalization.string("error.operation_progress")
+        case .frontWindowUnavailable:
+            return AswasLocalization.string("error.front_window_unavailable")
         }
     }
 }
