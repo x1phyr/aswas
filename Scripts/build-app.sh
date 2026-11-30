@@ -32,6 +32,9 @@ for localization in en zh-Hans; do
     cp -R "${PROJECT_DIR}/Sources/AswasCore/Resources/${localization}.lproj" \
         "${STAGED_APP}/Contents/Resources/"
 done
+# The MIT License asks that its notice travel with every copy of the software,
+# and the app bundle is the copy people download.
+cp "${PROJECT_DIR}/LICENSE" "${STAGED_APP}/Contents/Resources/LICENSE.txt"
 xcrun actool "${PROJECT_DIR}/Assets/AppIcon/AppIcon.xcassets" \
     --compile "${STAGED_APP}/Contents/Resources" \
     --platform macosx \
