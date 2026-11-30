@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Bindable var appState: AppState
     @AppStorage("defaultRestoreMode") private var defaultRestoreMode = RestoreMode.open.rawValue
     @AppStorage("confirmBeforeReplace") private var confirmBeforeReplace = true
+    @AppStorage(AppDelegate.menuBarOnlyKey) private var menuBarOnly = false
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage(AswasLocalization.languageDefaultsKey)
     private var appLanguage = AswasLanguage.system.rawValue
@@ -20,6 +21,11 @@ struct SettingsView: View {
                     Text(L10n.text("language.simplified_chinese"))
                         .tag(AswasLanguage.simplifiedChinese.rawValue)
                 }
+                Toggle(L10n.text("settings.menu_bar_only"), isOn: $menuBarOnly)
+                Text(L10n.text("settings.menu_bar_only_explanation"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Toggle(L10n.text("settings.launch_login"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
                         appState.setLaunchAtLogin(enabled)
