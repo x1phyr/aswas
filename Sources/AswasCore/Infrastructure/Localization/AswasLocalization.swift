@@ -4,12 +4,14 @@ public enum AswasLanguage: String, CaseIterable, Codable, Sendable {
     case system
     case english
     case simplifiedChinese
+    case german
 
     var localizationCode: String? {
         switch self {
         case .system: nil
         case .english: "en"
         case .simplifiedChinese: "zh-Hans"
+        case .german: "de"
         }
     }
 
@@ -18,12 +20,14 @@ public enum AswasLanguage: String, CaseIterable, Codable, Sendable {
         case .system: .current
         case .english: Locale(identifier: "en")
         case .simplifiedChinese: Locale(identifier: "zh-Hans")
+        case .german: Locale(identifier: "de")
         }
     }
 }
 
 public enum AswasLocalization {
     public static let languageDefaultsKey = "appLanguage"
+    private static let missingMarker = "\u{1}aswas.missing\u{1}"
 
     public static var language: AswasLanguage {
         let value = UserDefaults.standard.string(forKey: languageDefaultsKey)
@@ -43,11 +47,19 @@ public enum AswasLocalization {
         language selectedLanguage: AswasLanguage,
         arguments: [CVarArg] = []
     ) -> String {
-        let format = localizedBundle(for: selectedLanguage).localizedString(
+        var format = localizedBundle(for: selectedLanguage).localizedString(
             forKey: key,
-            value: key,
+            value: missingMarker,
             table: nil
         )
+        if format == missingMarker {
+            // A translation without this key shows English instead of the raw key.
+            format = localizedBundle(for: .english).localizedString(
+                forKey: key,
+                value: key,
+                table: nil
+            )
+        }
         guard !arguments.isEmpty else { return format }
         return String(format: format, locale: selectedLanguage.locale, arguments: arguments)
     }
@@ -74,7 +86,7 @@ public enum AswasLocalization {
         return base
     }
 
-    private static var resourcesBundle: Bundle {
+    static var resourcesBundle: Bundle {
         // A packaged app copies localizations directly into Contents/Resources.
         // SwiftPM development builds keep them in the AswasCore resource bundle.
         if Bundle.main.bundleURL.pathExtension == "app" {

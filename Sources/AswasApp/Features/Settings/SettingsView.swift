@@ -19,6 +19,7 @@ struct SettingsView: View {
                     Text(L10n.text("language.english")).tag(AswasLanguage.english.rawValue)
                     Text(L10n.text("language.simplified_chinese"))
                         .tag(AswasLanguage.simplifiedChinese.rawValue)
+                    Text(L10n.text("language.german")).tag(AswasLanguage.german.rawValue)
                 }
                 Toggle(L10n.text("settings.launch_login"), isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in
@@ -34,7 +35,7 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .padding(20)
+            .formStyle(.grouped)
             .tabItem { Label(L10n.text("settings.general"), systemImage: "gearshape") }
 
             Form {
@@ -74,7 +75,7 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .padding(20)
+            .formStyle(.grouped)
             .tabItem { Label(L10n.text("settings.permissions"), systemImage: "lock.shield") }
             .onReceive(NotificationCenter.default.publisher(
                 for: NSApplication.didBecomeActiveNotification
@@ -92,7 +93,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
             }
-            .padding(20)
+            .formStyle(.grouped)
             .tabItem { Label(L10n.text("settings.advanced"), systemImage: "wrench.and.screwdriver") }
         }
     }
