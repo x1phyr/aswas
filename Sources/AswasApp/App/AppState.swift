@@ -306,9 +306,25 @@ final class AppState {
         return await prepareTabRestore()
     }
 
+    /// Restoring tabs needs Finder Automation as well as Accessibility. The
+    /// capability check never asks, so ask for Automation here when it is still
+    /// undecided; otherwise the restore would stop without any prompt or message.
     private func prepareTabRestore() async -> Bool {
         capabilities = await integration.checkCapabilities()
         guard !capabilities.canRestoreTabs else { return true }
+
+        if capabilities.automationPermission != .granted {
+            let status = await integration.requestAutomationPermission()
+            capabilities = await integration.checkCapabilities()
+            guard status == .granted else {
+                notice = UserFacingNotice(
+                    title: L10n.text("notice.permission_title"),
+                    message: L10n.text("notice.permission_restore_message")
+                )
+                return false
+            }
+            if capabilities.canRestoreTabs { return true }
+        }
 
         _ = await integration.requestAccessibilityPermission()
         capabilities = await integration.checkCapabilities()
