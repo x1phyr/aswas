@@ -12,6 +12,7 @@
   <p>
     <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-111827?logo=apple&logoColor=white">
     <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white">
+    <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-238636"></a>
     <a href="https://github.com/x1phyr/aswas/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/x1phyr/aswas/actions/workflows/ci.yml/badge.svg"></a>
   </p>
 </div>
@@ -48,9 +49,15 @@ Finder 窗口本就是工作记忆的一部分：项目目录、参考资料、�
 
 ## 快速开始
 
-### 从私有仓库构建
+### 下载 Apple 芯片版
 
-需要仓库访问权限、macOS 14 或更高版本，以及 Xcode 16 或更高版本。
+[下载 aswas.zip](https://github.com/x1phyr/aswas/releases/latest/download/aswas.zip) · [查看发行说明和校验值](https://github.com/x1phyr/aswas/releases/latest)
+
+适用于运行 macOS 14 或更高版本的 Apple 芯片 Mac。应用已通过 Developer ID 签名和 Apple 公证。解压后将 `aswas.app` 拖入“应用程序”文件夹，双击打开。
+
+### 从源码构建
+
+需要 macOS 14 或更高版本、Xcode 16 或更高版本和 Python 3。
 
 ```sh
 git clone https://github.com/x1phyr/aswas.git
@@ -69,6 +76,8 @@ open build/Release/aswas.app
 3. macOS 弹出提示时允许 Finder 自动化。
 4. 要保存 Finder 标签组，请进入“设置 → 权限”。在 macOS 27.3 及以上版本，按“访达标签页控制”的指引只允许 aswas 控制“访达”。在更早版本，点“请求辅助功能权限”。未授权时仍可保存单标签窗口。
 5. 使用“打开”模式在现有窗口旁恢复；或选择“替换…”，预览并确认将关闭的现有窗口。
+
+建议在主窗口中操作“替换…”。主窗口关闭时，从菜单栏恢复可能看不到确认或结果提示。可从菜单栏选择“打开 aswas”查看。
 
 ## 它如何保护你的工作
 
@@ -162,11 +171,10 @@ swift run aswas
 
 ## 路线图
 
-- 提供签名并公证的可下载版本
 - 键盘快捷键与更快的工作区切换
 - 可选的工作区导入与导出
 - 扩大 Finder Accessibility 标签结构的跨系统版本验证
 
 ## 许可证
 
-aswas 已转为闭源，新增代码适用[当前许可条款](LICENSE)。此前公开的代码保留[原 MIT 许可](Notices/MIT.txt)。
+aswas 采用 [MIT 许可证](LICENSE) 开源。

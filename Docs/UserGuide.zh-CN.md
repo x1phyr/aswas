@@ -4,7 +4,7 @@
 >
 > 支持系统：macOS 14 或更高版本
 >
-> 文档更新：2026-07-18
+> 文档更新：2026-12-30
 
 aswas 是一款原生 macOS 菜单栏应用，用来把一组 Finder 窗口保存为命名工作区，并在不同任务之间快速切换。它可以记录窗口当前打开的文件夹、窗口位置和尺寸、显示器以及 Finder 视图模式；之后可以在保留现有窗口的情况下打开，也可以经过确认后替换当前 Finder 窗口。
 
@@ -53,11 +53,19 @@ aswas 管理的是 **Finder 窗口工作区**。一个工作区可以包含多�
 ### 2.1 系统要求
 
 - macOS 14 或更高版本。
-- 从源码构建时需要 Xcode 16 或更高版本，并包含 Swift 6 工具链。
+- 预编译版本适用于 Apple 芯片 Mac。从源码构建需要 Xcode 16 或更高版本、Swift 6 工具链和 Python 3。
 - 保存或恢复工作区时需要 Finder 自动化权限。
 - 完整保存和恢复 Finder 标签页需要“辅助功能”权限；未授权时仍可保存纯单窗口工作流，但检测到多标签窗口时会停止保存以避免顺序错乱。
 
-### 2.2 从私有仓库构建（需访问权限）
+### 2.2 下载并安装
+
+1. 打开 [GitHub Releases](https://github.com/x1phyr/aswas/releases/latest)，在 Assets 中选择 [aswas.zip](https://github.com/x1phyr/aswas/releases/latest/download/aswas.zip)。标为 Source code 的文件供开发者使用。
+2. 解压 `aswas.zip`，将 `aswas.app` 拖入“应用程序”文件夹。
+3. 打开 aswas，在菜单栏找到应用图标。首次保存工作区时，按提示允许 aswas 控制 Finder。
+
+可在下载目录运行 `shasum -a 256 aswas.zip`，把结果与该版本发行说明中的 SHA-256 校验值比对。
+
+### 2.3 从源码构建
 
 ```sh
 git clone https://github.com/x1phyr/aswas.git
@@ -75,7 +83,7 @@ build/Release/aswas.app
 
 本地构建使用临时签名并启用 Hardened Runtime，适合本机测试。对外分发前需要 Developer ID 签名和 Apple 公证，具体流程参见[发布与公证](Release.md)。
 
-### 2.3 建议的安装位置
+### 2.4 建议的安装位置
 
 日常使用和“登录时启动”功能建议把稳定签名的 `aswas.app` 放入：
 
@@ -568,7 +576,7 @@ Finder 公共 AppleScript 字典没有专用标签页接口，因此 aswas 使�
 
 ### 14.2 菜单栏恢复确认与结果提示
 
-菜单栏中的保存操作使用独立窗口承载命名、进度和结果提示，不依赖主窗口。“替换恢复”确认仍由主窗口承载；主窗口关闭时，从菜单栏以“替换”模式恢复可能无法显示确认。修复前请从主窗口执行替换恢复，并把“关闭主窗口后的菜单栏替换恢复”作为发布阻断测试。
+菜单栏中的保存操作使用独立窗口显示命名、进度和结果提示。恢复结果和“替换”确认在主窗口显示。主窗口关闭时，从菜单栏恢复可能看不到这些提示。请从菜单栏选择“打开 aswas”，在主窗口预览并确认要替换的窗口。
 
 ### 14.3 Finder 状态精度
 
@@ -580,7 +588,7 @@ Finder 公共 AppleScript 字典没有专用标签页接口，因此 aswas 使�
 
 ### 14.5 分发状态
 
-当前仓库提供源码构建和签名/公证流程，但路线图中的正式签名下载版本仍待发布。
+aswas 采用 [MIT 许可证](../LICENSE) 开源。通过 [GitHub Releases](https://github.com/x1phyr/aswas/releases) 提供的 `aswas.zip` 已使用 Developer ID 签名并通过 Apple 公证。
 
 ## 15. 功能状态总览
 
@@ -603,7 +611,7 @@ Finder 公共 AppleScript 字典没有专用标签页接口，因此 aswas 使�
 
 ## 获取帮助
 
-- 私有仓库（需访问权限）：[github.com/x1phyr/aswas](https://github.com/x1phyr/aswas)
+- [源码仓库](https://github.com/x1phyr/aswas) · [下载与更新记录](https://github.com/x1phyr/aswas/releases)
 - 提交问题：[GitHub Issues](https://github.com/x1phyr/aswas/issues)
 - 技术架构：[Architecture.md](Architecture.md)
 - Finder 能力矩阵：[FinderCapabilityMatrix.md](FinderCapabilityMatrix.md)

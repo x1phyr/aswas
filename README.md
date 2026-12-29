@@ -12,6 +12,7 @@
   <p>
     <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-111827?logo=apple&logoColor=white">
     <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6.0-F05138?logo=swift&logoColor=white">
+    <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-238636"></a>
     <a href="https://github.com/x1phyr/aswas/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/x1phyr/aswas/actions/workflows/ci.yml/badge.svg"></a>
   </p>
 </div>
@@ -48,9 +49,15 @@ Finder windows are part of your working memory: the project folder, references, 
 
 ## Quick start
 
-### Build from the private repository
+### Download for Apple silicon
 
-You need repository access, macOS 14 or later, and Xcode 16 or later.
+[Download aswas.zip](https://github.com/x1phyr/aswas/releases/latest/download/aswas.zip) · [Release notes and checksums](https://github.com/x1phyr/aswas/releases/latest)
+
+Requires macOS 14 or later on an Apple silicon Mac. The app is signed with Developer ID and notarized by Apple. Unzip the download, move `aswas.app` to **Applications**, and open it.
+
+### Build from source
+
+Use macOS 14 or later, Xcode 16 or later, and Python 3.
 
 ```sh
 git clone https://github.com/x1phyr/aswas.git
@@ -69,6 +76,8 @@ The default build is ad hoc signed for local testing. It checks for embedded bui
 3. Approve Finder Automation when macOS asks.
 4. To preserve tabs, open **Settings → Permissions**. On macOS 27.3 or later, follow **Finder Tab Control** to allow aswas to control Finder only. On earlier versions, choose **Request Accessibility**. Without access, you can still save single-tab windows.
 5. Restore the workspace in **Open** mode, or use **Replace…** to preview and confirm which existing windows will close.
+
+For **Replace…**, use the main window. If you close it, a restore started from the menu bar may hide the confirmation or result. Reopen **aswas** from the menu bar to review it.
 
 ## How it protects your work
 
@@ -162,11 +171,10 @@ The test suite covers domain validation, migrations, capture mapping, safe close
 
 ## Roadmap
 
-- Signed and notarized downloadable releases
 - Keyboard shortcuts and faster workspace switching
 - Optional workspace export and import
 - Broader cross-version validation for Finder's Accessibility tab structure
 
 ## License
 
-aswas is now closed source. The [current terms](LICENSE) preserve the [original MIT notice](Notices/MIT.txt) for the earlier public code.
+aswas is open source under the [MIT License](LICENSE).

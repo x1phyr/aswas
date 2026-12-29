@@ -1,6 +1,8 @@
 # Direct distribution on macOS
 
-Use Xcode 16 or later and Python 3. These scripts build for the current Mac’s architecture. They do not submit to the Mac App Store.
+Download the signed app for Apple silicon from [GitHub Releases](https://github.com/x1phyr/aswas/releases/latest). The app and its source are available under the [MIT License](../LICENSE).
+
+To build a release, use Xcode 16 or later and Python 3. These scripts build for the current Mac’s architecture. They do not submit to the Mac App Store.
 
 ## Local testing
 
@@ -36,9 +38,16 @@ swift test && \
 
 The script builds a fresh copy, strips local symbols, checks for embedded paths, and verifies the Developer ID signature and secure timestamp. It submits a temporary ZIP to Apple using the keychain profile. After Apple returns `Accepted`, the script staples the ticket to the app, builds a new ZIP, extracts it, and checks the signature, stapled ticket, and Gatekeeper assessment.
 
-Distribute **`build/Distribution/aswas.zip`** only after the command succeeds. A failed attempt may leave a previous ZIP at that path. Pass an optional directory to `notarize.sh` to change the destination. The script never publishes a release to GitHub.
+Distribute **`build/Distribution/aswas.zip`** only after the command succeeds. A failed attempt may leave a previous ZIP at that path. Pass an optional directory to `notarize.sh` to change the destination. Both archives omit local user and group IDs and macOS extended attributes. The script never publishes a release to GitHub.
 
 To sign locally without submitting to Apple’s notary service, run `./Scripts/build-app.sh` with the same identity set. A Developer ID signature requires network access to Apple’s timestamp service. Recipients can inspect the signing certificate and team identifier. An individual certificate may reveal your name.
+
+## Publish on GitHub
+
+1. Build from the commit you intend to tag. Check that the version in `Configuration/Info.plist` matches the tag, such as `v0.1.0` for version `0.1.0`.
+2. After notarization, verify the unzipped app contains a copy of the repository's MIT license in `Contents/Resources/LICENSE.txt`. Run `shasum -a 256 build/Distribution/aswas.zip`.
+3. Create a release at that commit in [GitHub Releases](https://github.com/x1phyr/aswas/releases). Include the supported macOS versions, CPU architecture, known limitations and SHA-256 checksum in the notes. Attach the verified archive as `aswas.zip` so the README download link keeps working.
+4. After publication, download the asset and verify the checksum, code signature, stapled ticket and Gatekeeper assessment again.
 
 ## Troubleshooting
 

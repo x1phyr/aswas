@@ -1,6 +1,6 @@
 # Contributing to aswas
 
-These instructions are for collaborators with access to the private repository. Review the [current terms](LICENSE) before contributing.
+Thank you for contributing to aswas. Code and documentation contributions are licensed under the [MIT License](LICENSE).
 
 ## Before you start
 
@@ -12,7 +12,7 @@ These instructions are for collaborators with access to the private repository. 
 
 ## Development setup
 
-You need macOS 14 or later and Xcode 16 or later.
+You need macOS 14 or later, Xcode 16 or later, and Python 3. To submit a pull request, fork the repository and clone your fork. To try the project locally, clone the upstream repository.
 
 ```sh
 git clone https://github.com/x1phyr/aswas.git
@@ -38,7 +38,7 @@ open build/Release/aswas.app
 
 1. Create a descriptive branch from `main`.
 2. Add or update tests for behavioral changes.
-3. Run `swift test` and, for packaging changes, `./Scripts/build-app.sh`.
+3. Run `swift test`. For packaging changes, also run `python3 -B -m unittest discover -s Tests/ReleaseTests` and `./Scripts/build-app.sh`. Local builds work without a paid Apple Developer membership.
 4. Update both `README.md` and `README.zh-CN.md` when changing user-facing product information.
 5. Add English and Simplified Chinese strings for every new user-facing label or message.
 6. Fill out the pull request checklist and call out Finder window mutations explicitly.

@@ -22,6 +22,9 @@ class ReleasePrivacyTests(unittest.TestCase):
             (".env.local", b"placeholder", False),
             ("identity.p12", b"placeholder", False),
             ("secret.p8", b"placeholder", False),
+            (".DS_Store", b"metadata", False),
+            ("._aswas", b"extended attributes", False),
+            ("__MACOSX", b"metadata", False),
         ]
         for filename, data, allowed in cases:
             with self.subTest(filename=filename, allowed=allowed), tempfile.TemporaryDirectory() as tmp:

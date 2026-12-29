@@ -18,6 +18,8 @@ PRIVATE_SUFFIXES = (
 
 
 def check(name, data):
+    if any(part.startswith("._") or part in {".DS_Store", "__MACOSX"} for part in Path(name).parts):
+        sys.exit("Refusing to package macOS metadata files.")
     if (
         name.lower().endswith(PRIVATE_SUFFIXES)
         or Path(name).name.startswith(".env")
