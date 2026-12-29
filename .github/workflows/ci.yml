@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Swift tests
+    runs-on: macos-15
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: swift --version
+
+      - name: Build and test
+        run: swift test
+
+      - name: Verify the local app bundle and reject embedded build paths
+        env:
+          ASWAS_SIGNING_IDENTITY: "-"
+        run: |
+          python3 -B -m unittest discover -s Tests/ReleaseTests
+          ./Scripts/build-app.sh
+          python3 Scripts/check-privacy.py build/Release/aswas.app
